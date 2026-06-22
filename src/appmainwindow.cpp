@@ -45,21 +45,21 @@ guiWindow::guiWindow(QWidget *parent)
     ui->setupUi(this);
 
 #if !defined(Q_OS_MAC) && !defined(Q_OS_WIN)
-    if(qEnvironmentVariable("USER") != "root") {
-        QProcess *externalProg = new QProcess;
-        QStringList args;
-        externalProg->start("/usr/bin/groups", args);
-        externalProg->waitForFinished();
-        if(!externalProg->readAllStandardOutput().contains("dialout")) {
-            QMessageBox::critical(this, tr("ERROR: User doesn't have serial permissions!"),
-                                        tr("Currently, your user is not allowed to have access to serial devices.\n\n"
-                                        "To add yourself to the right group, run this command in a terminal and then re-login to your session:\n\n"
-                                        "sudo usermod -aG dialout ") + qEnvironmentVariable("USER"));
-            exit(0);
-        }
-    } else {
+    if(qEnvironmentVariable("USER") == "root") {
         QMessageBox::critical(this, tr("ERROR: Running as root is not allowed!"), tr("Please run the OpenFIRE app as a normal user."));
         exit(2);
+    }
+
+    QProcess *externalProg = new QProcess;
+    QStringList args;
+    externalProg->start("/usr/bin/groups", args);
+    externalProg->waitForFinished();
+    if(!(externalProg->readAllStandardOutput().contains("dialout") || externalProg->readAllStandardOutput().contains("uucp"))) {
+        QMessageBox::critical(this, tr("ERROR: User doesn't have serial permissions!"),
+                                    tr("Currently, your user is not allowed to have access to serial devices.\n\n"
+                                    "To add yourself to the right group, run this command in a terminal and then re-login to your session:\n\n"
+                                    "sudo usermod -aG dialout ") + qEnvironmentVariable("USER"));
+        exit(0);
     }
 #endif
 
